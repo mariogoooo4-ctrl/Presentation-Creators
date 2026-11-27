@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en" class="locked">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Creators: House of Deadlines</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a defiant, cinematic trailer site; loud type, dry jokes
+   IDEA: a locked screening room; you draw your way in and break the glass to see the fight
+   PICTURE: the trailer full-bleed, scrubbed by a gliding scroll, with frost and glass effects
+   COLOUR and TYPE: black, bone white, one deadline red; Inter Tight 800 set tight, JetBrains Mono labels
+   LAYOUT: gate, hero over frame one, 30 s scroll film with a hold gate, cast, end card */
+:root{color-scheme:dark;--bg:#080808;--panel:#111;--ink:#f3f0ea;--mute:#9a958c;--red:#e3262f;--line:rgba(243,240,234,.16);
+  --display:"Inter Tight",Inter,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scrollbar-gutter:stable}
+html.locked{overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--display);font-weight:500;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.display{font-family:var(--display);font-weight:800;letter-spacing:-.05em;line-height:.88;margin:0;text-wrap:balance}
+.xl{font-size:clamp(52px,10vw,176px)}
+.lg{font-size:clamp(36px,5.2vw,84px)}
+.mono{font-family:var(--mono);font-size:13px;line-height:1.4;color:var(--mute);font-weight:400}
+
+/* blur-to-focus */
+.w{display:inline-block;white-space:nowrap}
+.c{display:inline-block;opacity:0;filter:blur(18px);transform:translateY(.2em) scale(1.06);
+  transition:opacity .7s ease,filter .9s ease,transform 1s cubic-bezier(.2,.7,0,1);transition-delay:calc(var(--i)*24ms)}
+.in .c{opacity:1;filter:blur(0);transform:none}
+.fade{opacity:0;filter:blur(10px);transition:opacity .8s ease .3s,filter 1s ease .3s}
+.in .fade,.fade.in{opacity:1;filter:blur(0)}
+
+/* grain */
+.grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;z-index:90;opacity:.07;animation:grain .7s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-6%,4%)}40%{transform:translate(5%,-7%)}60%{transform:translate(-3%,8%)}80%{transform:translate(7%,2%)}100%{transform:translate(0,0)}}
+
+/* gate */
+#gate{position:fixed;inset:0;z-index:70;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none}
+#gate canvas{position:absolute;inset:0;width:100%;height:100%}
+#draw{cursor:crosshair;transition:opacity .5s}
+#draw.fade{opacity:0}
+#gate.opening #draw{opacity:0;transition:opacity 1.2s ease .3s}
+.ring{position:absolute;left:50%;top:44%;width:min(38vh,68vw);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:1px dashed rgba(243,240,234,.28);pointer-events:none;animation:spin 24s linear infinite;transition:opacity .5s}
+.ring::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid transparent;border-top-color:var(--red);animation:spin 3s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+#gate.drawing .ring{opacity:.35}
+.gtop,.gfoot{position:absolute;left:max(4vw,16px);right:max(4vw,16px);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;pointer-events:none}
+.gtop{top:20px}
+.gfoot{bottom:max(24px,env(safe-area-inset-bottom));align-items:flex-end}
+.gfoot h1{max-width:12ch}
+.gfoot .side{display:grid;gap:10px;justify-items:end;text-align:right;margin-left:auto}
+#hint.bad{color:var(--red);animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.skip{pointer-events:auto;min-height:44px;padding:0 4px;border:0;background:none;font:400 13px var(--mono);color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+#gate.opening .gtop,#gate.opening .gfoot,#gate.opening .ring{opacity:0;filter:blur(14px);transition:opacity .6s,filter .6s}
+
+/* header */
+.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px max(4vw,16px);transition:background .3s,box-shadow .3s}
+.top.past{background:rgba(8,8,8,.92);box-shadow:0 1px 0 var(--line)}
+.brand{font:800 20px/1 var(--display);letter-spacing:-.04em;color:var(--ink);text-decoration:none}
+.brand b{color:var(--red)}
+.actions{display:flex;align-items:center;gap:6px}
+.snd{display:inline-flex;align-items:center;gap:3px;min-height:44px;padding:0 12px;border:0;background:none;font:400 13px var(--mono);color:var(--ink)}
+.snd i{display:block;width:2px;height:14px;background:currentColor;transform-origin:bottom;transform:scaleY(.2);transition:transform .3s}
+.snd span{margin-left:8px}
+.snd.live i{animation:eq .8s ease-in-out infinite}
+.snd.live i:nth-child(2){animation-delay:-.25s}.snd.live i:nth-child(3){animation-delay:-.5s}.snd.live i:nth-child(4){animation-delay:-.65s}
+.snd[aria-pressed=false]{color:var(--mute)}
+.snd[aria-pressed=false] i{transform:scaleY(.2)!important;animation:none}
+@keyframes eq{0%,100%{transform:scaleY(.2)}50%{transform:scaleY(1)}}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--ink);background:rgba(8,8,8,.3);color:var(--ink);font:500 15px var(--display);backdrop-filter:blur(6px);text-decoration:none;transition:background .2s,color .2s}
+.btn:hover{background:var(--ink);color:#080808}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.btn.solid:hover{background:#ff3b44}
+.btn svg{width:12px;height:12px;fill:currentColor}
+
+/* film */
+#film{position:relative;height:1000vh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#000}
+.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage.holding video{filter:grayscale(var(--hold,0)) contrast(calc(1 + var(--hold,0) * .3))}
+@media (max-aspect-ratio:1/1){.stage video{object-fit:contain}}
+.redwash{position:absolute;inset:0;background:#8e0613;mix-blend-mode:multiply;opacity:var(--hold,0);pointer-events:none}
+.stage.release video,.stage.release .redwash{transition:filter .22s,opacity .22s}
+.shade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 65% 60% at 0 0,rgba(0,0,0,.75),transparent 70%),linear-gradient(90deg,transparent 74%,rgba(0,0,0,.45)),linear-gradient(rgba(0,0,0,.4),transparent 25%,transparent 60%,rgba(0,0,0,.8))}
+.hero{position:absolute;left:max(4vw,16px);right:max(4vw,16px);bottom:clamp(70px,11vh,120px);display:grid;gap:18px}
+.hero .row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.hero p{margin:0;max-width:44ch}
+.capwrap{position:absolute;left:max(4vw,16px);top:clamp(78px,12vh,120px);width:min(13ch,78vw);font-size:clamp(36px,5.2vw,84px);pointer-events:none}
+.cap{transition:opacity .25s,filter .25s}
+.cap.out{opacity:0;filter:blur(14px)}
+.cap .mono{display:block;margin-bottom:14px;color:var(--ink)}
+.cap .mono b{color:var(--red);font-weight:500}
+.cap p{margin:16px 0 0;font-size:17px;max-width:30ch;line-height:1.45;text-shadow:0 1px 12px rgba(0,0,0,.9)}
+.rail{position:absolute;right:max(2vw,6px);top:50%;transform:translateY(-50%);list-style:none;margin:0;padding:0;display:grid}
+.rail button{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-height:40px;min-width:44px;padding:0 12px;border:0;background:none;font:400 13px var(--mono);color:var(--mute)}
+.rail span{padding:2px 8px;background:rgba(0,0,0,.55)}
+.rail button::after{content:"";width:6px;height:6px;flex:none;background:currentColor;transition:.25s}
+.rail button:hover{color:var(--ink)}
+.rail button[aria-current=step]{color:var(--ink)}
+.rail button[aria-current=step]::after{background:var(--red);transform:scale(1.8)}
+@media (max-width:900px){.rail span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.rail button{padding:0;justify-content:center}}
+.bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:16px;padding:16px max(4vw,16px) max(18px,env(safe-area-inset-bottom))}
+.bar .mono{white-space:nowrap;color:var(--ink)}
+.track{flex:1;height:1px;background:var(--line)}
+.track b{display:block;height:100%;background:var(--red);transform-origin:left;transform:scaleX(0)}
+.hold{position:absolute;left:max(4vw,16px);top:var(--top,58%);display:grid;justify-items:start;gap:12px;opacity:0;pointer-events:none;transition:opacity .4s,filter .4s;filter:blur(10px)}
+.hold.show{opacity:1;pointer-events:auto;filter:none}
+#holdBtn{position:relative;width:112px;height:112px;border-radius:50%;border:0;background:rgba(8,8,8,.45);backdrop-filter:blur(8px);display:grid;place-items:center;font:500 13px var(--mono);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .2s}
+#holdBtn.down{transform:scale(.94)}
+#holdBtn svg{position:absolute;inset:0;width:100%;height:100%;rotate:-90deg}
+#holdBtn circle{fill:none;stroke-width:2}
+.bgc{stroke:rgba(243,240,234,.25)}
+#holdRing{stroke:var(--red);stroke-dasharray:276.5;stroke-dashoffset:276.5}
+.hold .mono{color:var(--ink);background:rgba(0,0,0,.55);padding:4px 10px;text-align:center;white-space:nowrap}
+@media (max-aspect-ratio:1/1){.hold{left:50%;top:auto;bottom:84px;translate:-50% 0;justify-items:center}}
+#shards{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none;display:none}
+#shards.on{display:block}
+
+/* sections */
+.band{padding:clamp(64px,9vw,128px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap;margin-bottom:clamp(32px,5vw,64px)}
+.head p{max-width:40ch;margin:0;color:var(--mute)}
+.cast{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,28px)}
+@media (max-width:780px){.cast{grid-template-columns:minmax(0,1fr);max-width:460px}}
+.card{border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:12px}
+.card figure{margin:0;aspect-ratio:4/5;overflow:hidden;background:#000}
+.card img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(1) contrast(1.1);transition:filter .6s,transform .8s cubic-bezier(.2,.7,0,1)}
+.card:hover img,.card:focus-within img{filter:none;transform:scale(1.04)}
+.card .top-row{display:flex;justify-content:space-between;gap:12px}
+.card h3{font:800 clamp(36px,4vw,52px)/.9 var(--display);letter-spacing:-.05em;margin:0}
+.card .title{font-weight:800;font-size:20px;letter-spacing:-.02em;line-height:1.2}
+.card p{margin:0;color:var(--mute)}
+.card .btn{align-self:flex-start;margin-top:6px}
+.end{border-top:1px solid var(--line)}
+.end .xl{max-width:9ch}
+.end .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:clamp(28px,4vw,48px)}
+.end p{margin:0;max-width:36ch;color:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+footer{padding:24px max(4vw,16px);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line)}
+
+dialog{width:min(1040px,94vw);padding:0;border:1px solid var(--line);background:#000;color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.85)}
+dialog video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 6px 6px 16px}
+.x{min-width:44px;min-height:44px;border:0;background:none;font-size:24px;line-height:1}
+.x:hover{color:var(--red)}
+@media (max-width:600px){.snd span{display:none}.top .btn .more{display:none}.top .btn{padding:0 14px}.gfoot .side{justify-items:start;text-align:left;margin-left:0}.hero{bottom:64px}}
+@media (prefers-reduced-motion:reduce){.grain,.ring,.ring::after{animation:none}.c,.fade{transition:none}}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+  <canvas id="frost" aria-hidden="true"></canvas>
+  <canvas id="draw" aria-hidden="true"></canvas>
+  <div class="ring" aria-hidden="true"></div>
+  <div class="gtop mono"><span>The Creators: House of Deadlines. Turn your sound on.</span><span id="load" aria-live="polite">Loading reel 0%</span></div>
+  <div class="gfoot">
+    <h1 class="display xl" id="gateTitle" data-split>Draw a zero to enter</h1>
+    <div class="side">
+      <span class="mono" id="hint">Draw a circle in one stroke, with your mouse or finger.</span>
+      <button class="skip" id="skip" type="button">Enter without drawing</button>
+    </div>
+  </div>
+</div>
+
+<header class="top">
+  <a class="brand" href="#film">The Creators<b>.</b></a>
+  <div class="actions">
+    <button class="snd" id="snd" type="button" aria-pressed="true" aria-label="Trailer sound while scrolling"><i></i><i></i><i></i><i></i><span id="sndTxt">Sound on</span></button>
+    <button class="btn" data-watch type="button"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg><span>Watch<span class="more"> with sound</span></span></button>
+  </div>
+</header>
+
+<main>
+  <section id="film" aria-label="Trailer, controlled by scrolling">
+    <div class="stage" id="stage">
+      <video id="scrub" muted playsinline preload="auto" poster="poster.jpg" aria-label="The Creators trailer. Scroll to move through it."></video>
+      <div class="redwash"></div>
+      <div class="shade"></div>
+
+      <div class="hero" id="intro">
+        <span class="mono fade">A film in thirty seconds, played by your scroll wheel. Sound follows your scroll.</span>
+        <h2 class="display xl" data-split>House of Deadlines</h2>
+        <div class="row">
+          <p class="fade">Three creators. One file. A deadline that will not move. Scroll to roll the trailer.</p>
+          <span class="mono fade">Scroll ↓</span>
+        </div>
+      </div>
+
+      <div class="capwrap" id="capwrap" style="opacity:0">
+        <div class="cap" id="cap"><span class="mono fade" id="capLabel"></span><h2 class="display" id="capHead"></h2><p class="fade" id="capLine"></p></div>
+      </div>
+
+      <ol class="rail" id="rail" aria-label="Scenes"></ol>
+
+      <div class="hold" id="hold">
+        <button id="holdBtn" type="button" aria-label="Press and hold to enter round seven"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="bgc" cx="50" cy="50" r="44"/><circle id="holdRing" cx="50" cy="50" r="44"/></svg>Hold</button>
+        <span class="mono">Mouse, finger or space bar</span>
+      </div>
+
+      <div class="bar"><span class="mono" id="tc">00:00 / 00:30</span><div class="track"><b id="fill"></b></div><span class="mono" id="scene">Scene 1 of 8</span></div>
+    </div>
+  </section>
+
+  <section class="band" id="cast">
+    <div class="wrap">
+      <div class="head">
+        <h2 class="display xl" data-split data-reveal>Starring</h2>
+        <p class="fade" data-reveal>Three people, one Figma file. Pick a creator to glide back to their scene.</p>
+      </div>
+      <div class="cast" id="castGrid"></div>
+    </div>
+  </section>
+
+  <section class="band end">
+    <div class="wrap">
+      <span class="mono">The Creators: House of Deadlines</span>
+      <h2 class="display xl" data-split data-reveal>In review now.</h2>
+      <div class="row">
+        <p class="fade" data-reveal>Ships the moment the scope stops moving. Until then, scroll it again.</p>
+        <div class="btns">
+          <button class="btn solid" data-watch type="button"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1l7 4-7 4z"/></svg>Watch with sound</button>
+          <button class="btn" type="button" id="again">Rewind by scrolling</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="mono"><span>The Creators. A 30-second trailer.</span><span>Draw. Scroll. Hold. Ship.</span></footer>
+
+<canvas id="shards" aria-hidden="true"></canvas>
+
+<dialog id="watch" aria-label="Trailer with sound">
+  <div class="dhead"><span class="mono">The Creators: House of Deadlines</span><button class="x" type="button" id="close" aria-label="Close">×</button></div>
+  <video id="full" controls playsinline poster="poster.jpg"></video>
+</dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const root = document.documentElement;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+scrollTo(0, 0);
+
+const CH = [
+  {t:0,    name:'The storm',          head:'Something is brewing.',  line:'Somewhere above the city, a deadline is forming.'},
+  {t:2.0,  name:'The file',           head:'FINAL_FINAL_v12',        line:'Nobody remembers v1. Nobody dares to ask.'},
+  {t:5.4,  name:'Kiril',              head:'Bad spacing dies here.', line:'Every margin, every gap, every 4px that should have been 8.'},
+  {t:10.0, name:'Rado',               head:'The scope moves.',       line:'The roadmap is a map. The pins never stay put.'},
+  {t:15.0, name:'Mario',              head:'Zoom to 800%.',          line:'When everyone else says done, he checks the last pixel.'},
+  {t:19.5, name:'The review',         head:'Round seven.',           line:'Feedback is a duel. Swords out.'},
+  {t:24.6, name:'The Creators',       head:'Three. One deadline.',   line:'No extensions. No exceptions.'},
+  {t:28.2, name:'House of Deadlines', head:'Ships when it ships.',   line:'Keep scrolling to meet the cast.'}
+];
+const CAST = [
+  {name:'Kiril', role:'UI Designer',     title:'Slayer of Bad Spacing',    img:'kiril.jpg', line:'Armed with a grid and a wall of sticky notes.',           t:7.2},
+  {name:'Rado',  role:'Product Manager', title:'The Scope Lord',           img:'rado.jpg',  line:'Plans every launch on a map. Then moves the pins.',       t:13.2},
+  {name:'Mario', role:'UI Designer',     title:'Master of the Last Pixel', img:'mario.jpg', line:'Walks the halls with a laptop and no tolerance for blur.', t:17.6}
+];
+const GATE_T = 19.3, AFTER_T = 20.15;
+
+const top = $('.top'), film = $('#film'), stage = $('#stage'), v = $('#scrub'), intro = $('#intro');
+const capwrap = $('#capwrap'), cap = $('#cap'), holdUI = $('#hold'), holdBtn = $('#holdBtn'), dlg = $('#watch');
+let dur = 30.04, target = 0, cur = 0, ready = false, vraf = 0, chap = -1, capTimer = 0;
+let locked = true, passed = false, atGate = false;
+const fmt = s => '00:' + String(Math.floor(s)).padStart(2, '0');
+
+/* ---------- split text for blur-to-focus ---------- */
+function split(el, text) {
+  el.textContent = '';
+  el.setAttribute('aria-label', text);
+  let i = 0;
+  text.split(' ').forEach((word, wi, all) => {
+    const w = document.createElement('span');
+    w.className = 'w'; w.setAttribute('aria-hidden', 'true');
+    for (const ch of word) {
+      const c = document.createElement('span');
+      c.className = 'c'; c.textContent = ch; c.style.setProperty('--i', i++);
+      w.appendChild(c);
+    }
+    el.appendChild(w);
+    if (wi < all.length - 1) el.appendChild(document.createTextNode(' '));
+  });
+}
+function focusIn(el) { el.classList.remove('in'); void el.offsetWidth; el.classList.add('in'); }
+$$('[data-split]').forEach(el => split(el, el.textContent.trim()));
+
+/* ---------- static content ---------- */
+$('#rail').innerHTML = CH.map((c, i) => `<li><button type="button" data-i="${i}"><span>${c.name}</span></button></li>`).join('');
+$('#castGrid').innerHTML = CAST.map(c => `
+  <article class="card fade" data-reveal>
+    <div class="top-row mono"><span>${c.role}</span><span>${fmt(c.t)}</span></div>
+    <figure><img src="${c.img}" alt="${c.name}, ${c.role}" loading="lazy"></figure>
+    <h3>${c.name}</h3><span class="title">${c.title}</span><p>${c.line}</p>
+    <button class="btn" type="button" data-t="${c.t}">Glide to his scene</button>
+  </article>`).join('');
+const railBtns = $$('#rail button');
+
+/* ---------- grain texture ---------- */
+{
+  const c = document.createElement('canvas'); c.width = c.height = 160;
+  const x = c.getContext('2d'), d = x.createImageData(160, 160);
+  for (let i = 0; i < d.data.length; i += 4) { const g = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = g; d.data[i + 3] = 255; }
+  x.putImageData(d, 0, 0);
+  $('.grain').style.backgroundImage = `url(${c.toDataURL()})`;
+}
+
+/* ---------- film geometry ---------- */
+const total = () => film.offsetHeight - innerHeight;
+const yForTime = t => film.offsetTop + Math.min(1, Math.max(0, t / (dur - 0.06))) * total();
+const gateY = () => Math.round(yForTime(GATE_T));
+const progress = () => Math.min(1, Math.max(0, (scrollY - film.offsetTop) / total()));
+
+/* ---------- smooth gliding scroll ---------- */
+let sT = 0, sC = 0, gliding = false, sraf = 0;
+const maxY = () => root.scrollHeight - innerHeight;
+function clampY(y) { y = Math.max(0, Math.min(maxY(), y)); return (!passed && y > gateY()) ? gateY() : y; }
+function glide() {
+  sraf = 0;
+  sC += (sT - sC) * 0.085;
+  if (Math.abs(sT - sC) < 0.5) { sC = sT; gliding = false; }
+  scrollTo(0, sC);
+  if (gliding) sraf = requestAnimationFrame(glide);
+}
+function glideTo(y) {
+  if (!gliding) sC = scrollY;
+  sT = clampY(y);
+  if (reduce) { sC = sT; scrollTo(0, sT); return; }
+  gliding = true;
+  if (!sraf) sraf = requestAnimationFrame(glide);
+}
+addEventListener('wheel', e => {
+  if (e.ctrlKey) return;
+  e.preventDefault();
+  if (locked || dlg.open) return;
+  const d = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+  glideTo((gliding ? sT : scrollY) + d);
+}, {passive: false});
+let touchY = 0;
+addEventListener('touchstart', e => { touchY = e.touches[0].clientY; }, {passive: true});
+addEventListener('touchmove', e => {
+  if (locked) { e.preventDefault(); return; }
+  if (!passed && scrollY >= gateY() - 2 && touchY - e.touches[0].clientY > 0) e.preventDefault();
+}, {passive: false});
+
+/* ---------- scroll → UI ---------- */
+const GATE_CAP = {t: GATE_T, name: 'Locked', head: 'Break the glass.', line: 'Round seven is behind it. Press and hold to get in.'};
+function placeHold() { holdUI.style.setProperty('--top', (capwrap.offsetTop + capwrap.offsetHeight + 28) + 'px'); }
+function showCaption(c, instant) {
+  const fill = () => {
+    $('#capLabel').innerHTML = `<b>${fmt(c.t)}</b> · ${c.name}`;
+    split($('#capHead'), c.head);
+    $('#capLine').textContent = c.line;
+    cap.classList.remove('out');
+    focusIn(cap);
+    placeHold();
+  };
+  clearTimeout(capTimer);
+  if (instant || reduce) return fill();
+  cap.classList.add('out');
+  capTimer = setTimeout(fill, 260);
+}
+function setChapter(i) {
+  if (i === chap) return;
+  const first = chap === -1;
+  chap = i;
+  railBtns.forEach((b, k) => k === i ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  $('#scene').textContent = `Scene ${i + 1} of ${CH.length}`;
+  if (!atGate) showCaption(CH[i], first);
+}
+function update() {
+  const p = progress();
+  target = p * (dur - 0.06);
+  const a = Math.max(0, 1 - p / 0.03);
+  intro.style.opacity = a;
+  intro.style.visibility = a ? 'visible' : 'hidden';
+  intro.style.filter = reduce || a === 1 ? '' : `blur(${(1 - a) * 14}px)`;
+  capwrap.style.opacity = Math.min(1, Math.max(0, (p - 0.03) / 0.012));
+  $('#fill').style.transform = `scaleX(${p})`;
+  $('#tc').textContent = `${fmt(target)} / ${fmt(dur)}`;
+  top.classList.toggle('past', film.getBoundingClientRect().bottom < 90);
+  let i = 0;
+  while (i < CH.length - 1 && target >= CH[i + 1].t) i++;
+  setChapter(i);
+  const g = !locked && !passed && scrollY >= gateY() - 4;
+  if (g !== atGate) { atGate = g; holdUI.classList.toggle('show', g); if (!g) release(); showCaption(g ? GATE_CAP : CH[chap]); }
+  kickVideo();
+}
+addEventListener('scroll', () => {
+  if (!gliding) sC = sT = scrollY;
+  if (!passed && scrollY > gateY() + 1) { sC = sT = gateY(); scrollTo(0, sT); }
+  update();
+}, {passive: true});
+addEventListener('resize', () => { sizeDraw(); placeHold(); update(); });
+
+/* ---------- video scrubbing ---------- */
+function kickVideo() { if (!vraf) vraf = requestAnimationFrame(vtick); }
+function vtick() {
+  vraf = 0;
+  if (!ready) return;
+  const d = target - cur;
+  cur = (reduce || Math.abs(d) < 0.02) ? target : cur + d * 0.35;
+  if (!v.seeking && Math.abs(v.currentTime - cur) > 0.01) v.currentTime = cur;
+  kickAudio();
+  if (Math.abs(target - cur) > 0.001 || v.seeking) kickVideo();
+}
+v.addEventListener('seeked', kickVideo);
+
+async function blobURL(path, onPct, type = 'video/mp4') {
+  try {
+    const res = await fetch(path);
+    if (!res.ok) throw new Error(res.status);
+    const len = +res.headers.get('content-length') || 0;
+    if (!res.body || !len) return URL.createObjectURL(await res.blob());
+    const reader = res.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      parts.push(value); got += value.length;
+      onPct && onPct(Math.round(got / len * 100));
+    }
+    return URL.createObjectURL(new Blob(parts, {type}));
+  } catch (e) { return path; }
+}
+async function loadReel() {
+  const load = $('#load');
+  v.src = await blobURL('scrub.mp4', p => load.textContent = `Loading reel ${p}%`);
+  if (v.readyState < 1) await new Promise(r => v.addEventListener('loadedmetadata', r, {once: true}));
+  dur = v.duration || dur;
+  try { await v.play(); v.pause(); } catch (e) {}
+  cur = target; v.currentTime = cur;
+  ready = true;
+  load.textContent = 'Reel loaded';
+  update();
+}
+
+/* ---------- gate: draw a zero ---------- */
+const gate = $('#gate'), dc = $('#draw'), dctx = dc.getContext('2d'), hint = $('#hint');
+let pts = [], drawing = false;
+function sizeDraw() {
+  if (!gate.isConnected) return;
+  const r = Math.min(2, devicePixelRatio || 1);
+  dc.width = innerWidth * r; dc.height = innerHeight * r;
+  dctx.setTransform(r, 0, 0, r, 0, 0);
+}
+sizeDraw();
+function isZero(P) {
+  if (P.length < 16) return false;
+  let cx = 0, cy = 0;
+  for (const p of P) { cx += p.x; cy += p.y; }
+  cx /= P.length; cy /= P.length;
+  const R = P.map(p => Math.hypot(p.x - cx, p.y - cy));
+  const mean = R.reduce((a, b) => a + b, 0) / R.length;
+  if (mean < 30) return false;
+  const sd = Math.sqrt(R.reduce((a, r) => a + (r - mean) ** 2, 0) / R.length);
+  let turn = 0;
+  for (let i = 1; i < P.length; i++) {
+    let d = Math.atan2(P[i].y - cy, P[i].x - cx) - Math.atan2(P[i - 1].y - cy, P[i - 1].x - cx);
+    if (d > Math.PI) d -= 2 * Math.PI; else if (d < -Math.PI) d += 2 * Math.PI;
+    turn += d;
+  }
+  const closed = Math.hypot(P[0].x - P.at(-1).x, P[0].y - P.at(-1).y) / mean < 0.7;
+  const full = Math.abs(turn) / (2 * Math.PI);
+  return sd / mean < 0.34 && (full > 0.95 || (full > 0.8 && closed));
+}
+dc.addEventListener('pointerdown', e => {
+  if (!locked) return;
+  drawing = true;
+  pts = [{x: e.clientX, y: e.clientY}];
+  dc.setPointerCapture(e.pointerId);
+  dc.classList.remove('fade');
+  dctx.clearRect(0, 0, innerWidth, innerHeight);
+  gate.classList.add('drawing');
+  hint.classList.remove('bad');
+});
+dc.addEventListener('pointermove', e => {
+  if (!drawing) return;
+  const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  dctx.strokeStyle = '#f3f0ea'; dctx.lineWidth = 3; dctx.lineCap = 'round';
+  dctx.shadowColor = 'rgba(180,220,255,.9)'; dctx.shadowBlur = 16;
+  for (const ev of evs) {
+    const p = {x: ev.clientX, y: ev.clientY}, l = pts[pts.length - 1];
+    if (Math.hypot(p.x - l.x, p.y - l.y) < 2) continue;
+    dctx.beginPath(); dctx.moveTo(l.x, l.y); dctx.lineTo(p.x, p.y); dctx.stroke();
+    pts.push(p);
+  }
+});
+function endDraw() {
+  if (!drawing) return;
+  drawing = false;
+  gate.classList.remove('drawing');
+  if (isZero(pts)) return unlock(pts);
+  hint.textContent = 'Almost. Close the circle in one stroke.';
+  void hint.offsetWidth; hint.classList.add('bad');
+  dc.classList.add('fade');
+}
+dc.addEventListener('pointerup', endDraw);
+dc.addEventListener('pointercancel', endDraw);
+$('#skip').addEventListener('click', () => {
+  const r = Math.min(innerHeight * 0.19, innerWidth * 0.34), cx = innerWidth / 2, cy = innerHeight * 0.44;
+  unlock(Array.from({length: 72}, (_, i) => ({x: cx + Math.cos(i / 72 * 2 * Math.PI) * r, y: cy + Math.sin(i / 72 * 2 * Math.PI) * r})));
+});
+addEventListener('keydown', e => { if (locked && e.key === 'Enter' && document.activeElement === document.body) $('#skip').click(); });
+
+function unlock(P) {
+  if (!locked || gate.classList.contains('opening')) return;
+  gate.classList.add('opening');
+  frost(P, () => {
+    gate.remove();
+    locked = false;
+    root.classList.remove('locked');
+    sC = sT = scrollY;
+    focusIn(intro);
+    update();
+  });
+}
+
+/* frost spreads out from the stroke, then thaws to reveal the film */
+function noiseFields(gw, gh) {
+  const N = gw * gh, fbm = new Float32Array(N), facet = new Float32Array(N), edge = new Float32Array(N);
+  const sm = t => t * t * (3 - 2 * t);
+  for (const [s, wt] of [[22, .55], [9, .3], [4, .15]]) {
+    const lw = Math.ceil(gw / s) + 2, L = new Float32Array(lw * (Math.ceil(gh / s) + 2)).map(Math.random);
+    for (let y = 0, i = 0; y < gh; y++) for (let x = 0; x < gw; x++, i++) {
+      const fx = x / s, fy = y / s, x0 = fx | 0, y0 = fy | 0, tx = sm(fx - x0), ty = sm(fy - y0), k = y0 * lw + x0;
+      const top_ = L[k] + (L[k + 1] - L[k]) * tx, bot = L[k + lw] + (L[k + lw + 1] - L[k + lw]) * tx;
+      fbm[i] += wt * (top_ + (bot - top_) * ty);
+    }
+  }
+  const S = 7, cw = Math.ceil(gw / S) + 1, chh = Math.ceil(gh / S) + 1;
+  const px = new Float32Array(cw * chh), py = new Float32Array(cw * chh), pr = new Float32Array(cw * chh).map(Math.random);
+  for (let y = 0; y < chh; y++) for (let x = 0; x < cw; x++) { px[y * cw + x] = (x + Math.random()) * S; py[y * cw + x] = (y + Math.random()) * S; }
+  for (let y = 0, i = 0; y < gh; y++) for (let x = 0; x < gw; x++, i++) {
+    const gx = (x / S) | 0, gy = (y / S) | 0;
+    let f1 = 1e9, f2 = 1e9, id = 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
+      const cx = gx + ox, cy = gy + oy;
+      if (cx < 0 || cy < 0 || cx >= cw || cy >= chh) continue;
+      const n = cy * cw + cx, dx = x - px[n], dy = y - py[n], d = dx * dx + dy * dy;
+      if (d < f1) { f2 = f1; f1 = d; id = n; } else if (d < f2) f2 = d;
+    }
+    fbm[i] -= 0.5;
+    facet[i] = pr[id] - 0.5;
+    edge[i] = Math.max(0, 1 - (Math.sqrt(f2) - Math.sqrt(f1)) / 1.1) * (0.4 + fbm[i] + 0.5);
+  }
+  return {fbm, facet, edge};
+}
+function frost(P, done) {
+  const cv = $('#frost'), cx = cv.getContext('2d');
+  const sc = Math.max(3, innerWidth / 420), gw = Math.ceil(innerWidth / sc), gh = Math.ceil(innerHeight / sc), N = gw * gh;
+  cv.width = gw; cv.height = gh;
+  const step = Math.max(1, Math.floor(P.length / 140)), S = [];
+  for (let i = 0; i < P.length; i += step) S.push(P[i].x / sc, P[i].y / sc);
+  const F = noiseFields(gw, gh), val = new Float32Array(N);
+  let maxV = 0;
+  for (let y = 0, i = 0; y < gh; y++) for (let x = 0; x < gw; x++, i++) {
+    let m = 1e12;
+    for (let k = 0; k < S.length; k += 2) { const dx = x - S[k], dy = y - S[k + 1], d = dx * dx + dy * dy; if (d < m) m = d; }
+    const vv = Math.sqrt(m) + F.fbm[i] * 34 + F.facet[i] * 9;
+    val[i] = vv; if (vv > maxV) maxV = vv;
+  }
+  const img = cx.createImageData(gw, gh), D = img.data;
+  const lag = maxV * 0.4 + 20, span = maxV + 40 + lag, T = reduce ? 400 : 2600;
+  let t0 = 0;
+  function frame(now) {
+    if (!t0) t0 = now;
+    const k = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - k, 2), f1 = e * span, f2 = f1 - lag;
+    for (let i = 0, j = 0; i < N; i++, j += 4) {
+      const x = val[i];
+      let r = 8, g = 8, b = 8, a = 255;
+      if (x <= f1 + 2) {
+        if (x > f1 - 2) { r = 238; g = 247; b = 255; }
+        else if (x > f2) {
+          const depth = (f1 - x) / lag, sp = F.edge[i];
+          const n = F.fbm[i] + .5;
+          r = 176 + n * 40 + sp * 30; g = 204 + n * 30 + sp * 22; b = 224 + n * 20 + sp * 14;
+          a = Math.max(0, Math.min(1, 0.78 - depth * 0.62 + n * 0.12 + sp * 0.12)) * 255;
+        } else { r = 205; g = 226; b = 240; a = Math.max(0, 0.28 - (f2 - x) / 36) * 255; }
+      }
+      D[j] = r; D[j + 1] = g; D[j + 2] = b; D[j + 3] = a;
+    }
+    cx.putImageData(img, 0, 0);
+    if (k === 0 || gate.style.background !== 'transparent') gate.style.background = 'transparent';
+    if (k < 1) requestAnimationFrame(frame); else done();
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- hold to shatter ---------- */
+const RING = 2 * Math.PI * 44, ringEl = $('#holdRing');
+let hp = 0, holding = false, hraf = 0, hlast = 0;
+function setHold(p) {
+  hp = p;
+  stage.style.setProperty('--hold', p.toFixed(3));
+  stage.classList.toggle('holding', p > 0);
+  ringEl.style.strokeDashoffset = (RING * (1 - p)).toFixed(1);
+  v.style.transform = p > 0 && !reduce ? `translate(${(Math.random() - .5) * p * 8}px,${(Math.random() - .5) * p * 8}px) scale(${1 + p * .04})` : '';
+  cap.style.filter = p > 0 ? `blur(${p * 10}px)` : '';
+}
+function hloop(now) {
+  hraf = 0;
+  const dt = hlast ? Math.min(50, now - hlast) : 16;
+  hlast = now;
+  const p = Math.max(0, Math.min(1, hp + (holding ? dt / 1500 : -dt / 350)));
+  setHold(p);
+  if (p >= 1) { holding = false; hlast = 0; return shatter(); }
+  if (holding || p > 0) hraf = requestAnimationFrame(hloop); else hlast = 0;
+}
+function press(e) {
+  if (!atGate) return;
+  if (e) e.preventDefault();
+  holding = true; holdBtn.classList.add('down');
+  if (!hraf) { hlast = 0; hraf = requestAnimationFrame(hloop); }
+}
+function release() {
+  holding = false; holdBtn.classList.remove('down');
+  if (!hraf && hp > 0) { hlast = 0; hraf = requestAnimationFrame(hloop); }
+}
+holdBtn.addEventListener('pointerdown', press);
+holdBtn.addEventListener('pointerleave', release);
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+holdBtn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) press(e); });
+holdBtn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') release(); });
+holdBtn.addEventListener('contextmenu', e => e.preventDefault());
+
+function shatter() {
+  const W = innerWidth, H = innerHeight, cv = $('#shards'), c = cv.getContext('2d');
+  /* freeze the red frame as glass */
+  const fr = document.createElement('canvas'); fr.width = W; fr.height = H;
+  const fc = fr.getContext('2d');
+  fc.fillStyle = '#000'; fc.fillRect(0, 0, W, H);
+  if (v.readyState >= 2 && v.videoWidth) {
+    const contain = W / H <= 1, s = contain ? Math.min(W / v.videoWidth, H / v.videoHeight) : Math.max(W / v.videoWidth, H / v.videoHeight);
+    const dw = v.videoWidth * s, dh = v.videoHeight * s;
+    fc.filter = 'grayscale(1) contrast(1.3)';
+    fc.drawImage(v, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    fc.filter = 'none';
+  }
+  fc.globalCompositeOperation = 'multiply'; fc.fillStyle = '#a10a18'; fc.fillRect(0, 0, W, H);
+  fc.globalCompositeOperation = 'source-over';
+
+  /* move the film past the gate; colour comes back underneath */
+  passed = true; atGate = false; holdUI.classList.remove('show');
+  stage.classList.add('release'); setHold(0);
+  setTimeout(() => stage.classList.remove('release'), 300);
+  const y = Math.round(yForTime(AFTER_T));
+  gliding = false; sC = sT = y; scrollTo(0, y); update();
+  cur = target; if (ready) v.currentTime = cur;
+  impact();
+
+  if (reduce) return;
+  cv.width = W; cv.height = H; cv.classList.add('on');
+  const ox = W / 2, oy = H / 2, diag = Math.hypot(W, H), n = 14, rings = [0, .05, .14, .28, .48, .8];
+  const ang = Array.from({length: n}, (_, i) => (i + (Math.random() - .5) * .6) / n * 2 * Math.PI);
+  const Pt = rings.map((rr, k) => ang.map(a => { const r = k ? rr * diag * (.85 + Math.random() * .3) : 0; return [ox + Math.cos(a) * r, oy + Math.sin(a) * r]; }));
+  const shards = [];
+  const add = poly => {
+    const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
+    const dx = cx - ox, dy = cy - oy, dist = Math.hypot(dx, dy) || 1, sp = 260 + Math.random() * 520 + (1 - Math.min(1, dist / diag)) * 500;
+    shards.push({poly, cx, cy, vx: dx / dist * sp, vy: dy / dist * sp - Math.random() * 200, rot: (Math.random() - .5) * 5, grow: .1 + Math.random() * .3});
+  };
+  for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n;
+    if (k === 0) add([Pt[0][0], Pt[1][i], Pt[1][j]]);
+    else if (Math.random() < .5) { add([Pt[k][i], Pt[k + 1][i], Pt[k + 1][j]]); add([Pt[k][i], Pt[k + 1][j], Pt[k][j]]); }
+    else add([Pt[k][i], Pt[k + 1][i], Pt[k + 1][j], Pt[k][j]]);
+  }
+  const path = poly => { c.beginPath(); c.moveTo(poly[0][0], poly[0][1]); for (let i = 1; i < poly.length; i++) c.lineTo(poly[i][0], poly[i][1]); c.closePath(); };
+  const CRACK = 170, T = 1500;
+  let t0 = 0;
+  function draw(now) {
+    if (!t0) t0 = now;
+    const t = now - t0;
+    c.clearRect(0, 0, W, H);
+    if (t < CRACK) {
+      c.drawImage(fr, 0, 0);
+      c.strokeStyle = `rgba(255,255,255,${.5 + Math.random() * .5})`; c.lineWidth = 1.2;
+      for (const s of shards) { path(s.poly); c.stroke(); }
+      c.fillStyle = `rgba(255,255,255,${(1 - t / CRACK) * .3})`; c.fillRect(0, 0, W, H);
+    } else {
+      const s = (t - CRACK) / 1000, k = (t - CRACK) / (T - CRACK);
+      for (const sh of shards) {
+        c.save();
+        c.globalAlpha = Math.max(0, 1 - Math.max(0, k - .3) / .7);
+        c.translate(sh.cx + sh.vx * s, sh.cy + sh.vy * s + 1100 * s * s);
+        c.rotate(sh.rot * s);
+        const g = 1 + sh.grow * s; c.scale(g, g);
+        c.translate(-sh.cx, -sh.cy);
+        path(sh.poly); c.clip();
+        c.drawImage(fr, 0, 0);
+        c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 2; c.stroke();
+        c.restore();
+      }
+    }
+    if (t < T) requestAnimationFrame(draw); else { c.clearRect(0, 0, W, H); cv.classList.remove('on'); }
+  }
+  requestAnimationFrame(draw);
+}
+
+
+/* ---------- trailer sound that follows the scroll ---------- */
+const snd = $('#snd'), au = new Audio();
+au.preload = 'auto';
+au.preservesPitch = au.mozPreservesPitch = au.webkitPreservesPitch = true;
+let actx = null, gainN = null, soundOn = true, primed = false, araf = 0, lastCur = 0, lastNow = 0, lastMove = 0, vel = 0, level = 0, impactUntil = 0;
+blobURL('audio.mp3', null, 'audio/mpeg').then(u => { au.src = u; });
+function primeAudio() {
+  if (primed || !soundOn || !au.src) return;
+  try {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        actx = new AC(); gainN = actx.createGain(); gainN.gain.value = 0;
+        actx.createMediaElementSource(au).connect(gainN).connect(actx.destination);
+      }
+    }
+    if (actx && actx.state !== 'running') actx.resume();
+  } catch (e) { actx = gainN = null; }
+  if (!gainN) au.volume = level;
+  const pr = au.play();
+  if (pr) pr.then(() => { if (level < .02) au.pause(); }).catch(() => {});
+  primed = true;
+}
+['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(t => addEventListener(t, primeAudio, {capture: true}));
+function fadeTo(t) {
+  level += (t - level) * (t ? .25 : .12);
+  if (gainN) gainN.gain.setTargetAtTime(t, actx.currentTime, t ? .03 : .07);
+  else au.volume = Math.max(0, Math.min(1, level));
+}
+function kickAudio() { lastMove = performance.now(); if (!araf && soundOn && !locked) { lastNow = 0; araf = requestAnimationFrame(atick); } }
+function atick(now) {
+  araf = 0;
+  const dt = lastNow ? (now - lastNow) / 1000 : 0;
+  lastNow = now;
+  if (dt > 0) vel += ((cur - lastCur) / dt - vel) * .18;
+  lastCur = cur;
+  const hit = now < impactUntil;
+  const want = soundOn && primed && !dlg.open && !document.hidden && (hit || (hp === 0 && vel > .18 && cur < dur - .1));
+  if (want && !hit) {
+    const rate = Math.min(2.5, Math.max(.6, vel));
+    if (Math.abs(au.playbackRate - rate) > .04) au.playbackRate = rate;
+    if (au.paused) { au.currentTime = cur; au.play().catch(() => {}); }
+    else if (Math.abs(au.currentTime - cur) > .25 + rate * .1) au.currentTime = cur;
+  }
+  fadeTo(want ? 1 : 0);
+  snd.classList.toggle('live', want);
+  if (!want && !au.paused && level < .02) au.pause();
+  if (want || !au.paused || Math.abs(vel) > .01 || now - lastMove < 400) araf = requestAnimationFrame(atick);
+}
+/* the glass breaks: play the cut into the fight at normal speed */
+function impact() {
+  if (!soundOn || !primed) return;
+  au.playbackRate = 1;
+  au.currentTime = GATE_T + .1;
+  au.play().catch(() => {});
+  impactUntil = performance.now() + 1500;
+  vel = 0; lastNow = 0;
+  kickAudio();
+}
+snd.addEventListener('click', () => {
+  soundOn = !soundOn;
+  snd.setAttribute('aria-pressed', soundOn);
+  $('#sndTxt').textContent = soundOn ? 'Sound on' : 'Sound off';
+  if (soundOn) { primed = false; primeAudio(); kickAudio(); }
+  else { fadeTo(0); au.pause(); snd.classList.remove('live'); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) au.pause(); });
+
+/* ---------- navigation ---------- */
+$('#rail').addEventListener('click', e => { const b = e.target.closest('button'); if (b) glideTo(yForTime(CH[+b.dataset.i].t + 0.08)); });
+$('#castGrid').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) glideTo(yForTime(+b.dataset.t)); });
+$('#again').addEventListener('click', () => glideTo(0));
+$('.brand').addEventListener('click', e => { e.preventDefault(); glideTo(0); });
+
+/* ---------- reveal on view ---------- */
+const io = new IntersectionObserver(entries => entries.forEach(en => {
+  if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
+}), {threshold: .25});
+$$('[data-reveal]').forEach(el => io.observe(el));
+
+/* ---------- watch with sound ---------- */
+const full = $('#full');
+$$('[data-watch]').forEach(b => b.addEventListener('click', async () => {
+  dlg.showModal();
+  au.pause();
+  if (!full.src) full.src = await blobURL('trailer.mp4');
+  full.play().catch(() => {});
+}));
+$('#close').addEventListener('click', () => dlg.close());
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => full.pause());
+
+/* ---------- start ---------- */
+requestAnimationFrame(() => focusIn($('#gateTitle')));
+update();
+loadReel();
+}
+</script>
+</body>
+</html>
